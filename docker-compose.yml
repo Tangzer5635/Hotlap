@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17
+    container_name: hotlap-db
+    environment:
+      POSTGRES_DB: hotlap
+      POSTGRES_USER: hotlap
+      POSTGRES_PASSWORD: hotlap
+    ports:
+      - "5433:5432"
+    volumes:
+      - hotlap-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotlap -d hotlap"]
+      interval: 3s
+      retries: 10
+
+  back:
+    build: .
+    container_name: hotlap-back
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/hotlap
+    depends_on:
+      db:
+        condition: service_healthy
+
+  front:
+    build: ./front
+    container_name: hotlap-front
+    ports:
+      - "8090:80"
+    depends_on:
+      - back
+
+volumes:
+  hotlap-data:

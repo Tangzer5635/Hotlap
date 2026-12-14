@@ -1,0 +1,268 @@
+$bg: #0b0d10;
+$panel: #15181d;
+$ligne: #22262d;
+$texte: #e8eaed;
+$gris: #8a919c;
+$jaune: #ffd400;
+$violet: #b14cff;
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: $bg;
+  color: $texte;
+  font-family: 'Segoe UI', Roboto, sans-serif;
+}
+
+a { color: inherit; text-decoration: none; }
+
+header {
+  padding: 16px 32px;
+  border-bottom: 3px solid $jaune;
+  .logo {
+    font-size: 1.6rem;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 2px;
+    span { color: $jaune; }
+  }
+}
+
+main { padding: 32px; max-width: 1000px; margin: 0 auto; }
+
+h2 { text-transform: uppercase; letter-spacing: 1px; }
+
+.retour { color: $gris; &:hover { color: $jaune; } }
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  background: $panel;
+  border-left: 4px solid $jaune;
+  transition: transform .15s;
+  &:hover { transform: translateX(4px); }
+  .nom { font-weight: 700; font-size: 1.1rem; }
+  .infos { color: $gris; font-size: .9rem; }
+}
+
+.timing {
+  width: 100%;
+  border-collapse: collapse;
+  background: $panel;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    color: $gris;
+    font-size: .8rem;
+    border-bottom: 2px solid $ligne;
+  }
+  td { padding: 12px 14px; border-bottom: 1px solid $ligne; }
+
+  .pos { font-weight: 900; width: 50px; }
+  .temps { font-weight: 700; }
+  .ecart { color: $jaune; }
+
+  tr.p1 {
+    .pos, .temps { color: $violet; }
+  }
+}
+
+h3 {
+  margin-top: 40px;
+  text-transform: uppercase;
+  color: $gris;
+  font-size: .9rem;
+  letter-spacing: 1px;
+}
+
+.form-chrono {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  select, input {
+    padding: 10px 12px;
+    background: $panel;
+    color: $texte;
+    border: 1px solid $ligne;
+    font-family: inherit;
+    &:focus { outline: none; border-color: $jaune; }
+  }
+
+  input {
+    width: 120px;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+
+  button {
+    padding: 10px 20px;
+    background: $jaune;
+    color: $bg;
+    border: none;
+    font-weight: 900;
+    text-transform: uppercase;
+    cursor: pointer;
+    &:disabled { opacity: .4; cursor: not-allowed; }
+  }
+}
+
+.message {
+  margin-top: 14px;
+  color: $gris;
+  &.record {
+    color: $violet;
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+
+  nav {
+    display: flex;
+    gap: 24px;
+    a {
+      color: $gris;
+      text-transform: uppercase;
+      font-weight: 700;
+      font-size: .85rem;
+      letter-spacing: 1px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid transparent;
+      &:hover, &.actif { color: $texte; border-color: $jaune; }
+    }
+  }
+}
+
+.garage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+
+  section {
+    background: $panel;
+    padding: 20px;
+    border-top: 3px solid $jaune;
+  }
+  h3 { margin-top: 0; }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+    li {
+      padding: 8px 0;
+      border-bottom: 1px solid $ligne;
+      span { color: $gris; font-size: .85rem; margin-left: 6px; }
+    }
+  }
+
+    .form-chrono {
+    flex-direction: column;
+    input, button { width: 100%; }
+  }
+}
+
+.message.erreur { color: #ff4d4d; }
+
+$vert: #00e676;
+
+.violet { color: $violet !important; }
+.vert { color: $vert !important; }
+
+.lien:hover { color: $jaune; text-decoration: underline; }
+
+.stats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    min-width: 120px;
+    padding: 16px 20px;
+    background: $panel;
+    border-left: 4px solid $jaune;
+  }
+  .val {
+    font-size: 2rem;
+    font-weight: 900;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+  .lib {
+    color: $gris;
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+}
+
+.timing {
+  tr.cliquable { cursor: pointer; &:hover td { background: $ligne; } }
+  tr.selection td { background: $ligne; }
+  .sur { color: $gris; font-weight: 400; }
+}
+
+.filtres {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+
+  select {
+    padding: 8px 12px;
+    background: $panel;
+    color: $texte;
+    border: 1px solid $ligne;
+    &:focus { outline: none; border-color: $jaune; }
+  }
+  .vs { font-weight: 900; font-style: italic; color: $jaune; }
+}
+
+.graph {
+  width: 100%;
+  background: $panel;
+  margin-bottom: 16px;
+
+  .axe { stroke: $ligne; stroke-dasharray: 4 4; }
+  .label { fill: $gris; font-size: 12px; text-anchor: end; font-family: monospace; }
+  .courbe { fill: none; stroke: $gris; stroke-width: 2; }
+  circle { fill: $texte; stroke: $bg; stroke-width: 2; }
+  circle.pb { fill: $vert; }
+}
+
+.score {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 32px;
+  padding: 24px;
+  margin-bottom: 16px;
+  background: $panel;
+  border-top: 3px solid $jaune;
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-transform: uppercase;
+
+  .chiffres {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+  }
+  .gagnant { color: $jaune; }
+}

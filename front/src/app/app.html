@@ -1,0 +1,11 @@
+<header>
+  <a routerLink="/" class="logo">HOT<span>LAP</span></a>
+  <nav>
+    <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Circuits</a>
+    <a routerLink="/garage" routerLinkActive="actif">Garage</a>
+    <a routerLink="/duel" routerLinkActive="actif">Duel</a>
+  </nav>
+</header>
+<main>
+  <router-outlet />
+</main>
