@@ -10,11 +10,12 @@ import java.time.LocalDate;
 @Entity
 @Getter @Setter @NoArgsConstructor
 public class Chrono {
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false)
-    private Long tempsMs; // 1:42.345 -> 102345
+    private Long tempsMs; // 2:17.905 -> 137905
 
     @Column(nullable = false)
     private LocalDate dateTour;
@@ -22,6 +23,12 @@ public class Chrono {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Jeu jeu;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Meteo meteo;
+
+    private String commentaire; // réglages, notes...
 
     @ManyToOne(optional = false)
     private Pilote pilote;

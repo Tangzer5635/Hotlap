@@ -6,8 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class HotlapApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(HotlapApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(HotlapApplication.class, args);
+    }
 }

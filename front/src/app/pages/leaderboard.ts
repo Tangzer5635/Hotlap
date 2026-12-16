@@ -1,172 +1,152 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { HotlapService } from '../hotlap.service';
-import { Circuit, Jeu, LeaderboardLigne, Pilote, Voiture } from '../models';
-import { TempsPipe } from '../temps.pipe';
-
-function parseTemps(saisie: string): number | null {
-  const m = /^(\d+):([0-5]\d)\.(\d{3})$/.exec(saisie.trim());
-  if (!m) {
-    return null;
-  }
-  return Number(m[1]) * 60000 + Number(m[2]) * 1000 + Number(m[3]);
-}
+import { ToastService } from '../toast.service';
+import { Circuit, JEUX, Jeu, LeaderboardLigne, METEOS, Meteo } from '../models';
+import { DepuisPipe, EcartPipe, JeuPipe, MeteoPipe, TempsPipe } from '../pipes';
+import { formatEcart, formatTemps } from '../utils';
 
 @Component({
   selector: 'app-leaderboard',
-  imports: [RouterLink, TempsPipe, ReactiveFormsModule],
+  imports: [RouterLink, DecimalPipe, TempsPipe, EcartPipe, JeuPipe, MeteoPipe, DepuisPipe],
   template: `
-    <a routerLink="/" class="retour">← Circuits</a>
-    <h2>{{ circuit()?.nom }}</h2>
+    <a routerLink="/circuits" class="retour">← Circuits</a>
+
+    <div class="titre-page">
+      <div>
+        <h2>{{ circuit()?.nom }}</h2>
+        <span class="gris">{{ circuit()?.pays }}@if (circuit()?.longueurKm) { · {{ circuit()?.longueurKm }} km }</span>
+      </div>
+      <div class="actions">
+        <button class="btn" (click)="exporterCsv()" [disabled]="lignes().length === 0">Export CSV</button>
+        <a class="btn btn-jaune" routerLink="/chrono/nouveau" [queryParams]="{ circuitId: id() }">+ Chrono</a>
+      </div>
+    </div>
 
     <div class="filtres">
-      <select (change)="changerFiltre('jeu', $any($event.target).value)">
+      <select (change)="filtreJeu.set($any($event.target).value)">
         <option value="">Tous les jeux</option>
-        <option value="ASSETTO_CORSA">Assetto Corsa</option>
-        <option value="FORZA_MOTORSPORT">Forza Motorsport</option>
+        @for (j of jeux; track j.valeur) { <option [value]="j.valeur">{{ j.nom }}</option> }
       </select>
-      <select (change)="changerFiltre('categorie', $any($event.target).value)">
+      <select (change)="filtreCategorie.set($any($event.target).value)">
         <option value="">Toutes catégories</option>
-        @for (cat of categories(); track cat) {
-          <option [value]="cat">{{ cat }}</option>
-        }
+        @for (cat of categories(); track cat) { <option [value]="cat">{{ cat }}</option> }
+      </select>
+      <select (change)="filtreMeteo.set($any($event.target).value)">
+        <option value="">Toutes météos</option>
+        @for (m of meteos; track m.valeur) { <option [value]="m.valeur">{{ m.icone }} {{ m.nom }}</option> }
       </select>
     </div>
 
     <table class="timing">
       <thead>
-        <tr><th>POS</th><th>PILOTE</th><th>VOITURE</th><th>JEU</th><th>TEMPS</th><th>ÉCART</th></tr>
+        <tr>
+          <th>POS</th><th>PILOTE</th><th>VOITURE</th><th>JEU</th><th></th>
+          <th>TEMPS</th><th>ÉCART</th><th class="masquable">VITESSE</th><th class="masquable">DATE</th>
+        </tr>
       </thead>
       <tbody>
-        @for (l of lignes(); track l.position) {
-          <tr [class.p1]="l.position === 1">
+        @for (l of lignes(); track l.chronoId) {
+          <tr [class.p1]="l.position === 1" [title]="l.commentaire ?? ''">
             <td class="pos">{{ l.position }}</td>
-            <td><a class="lien" [routerLink]="['/pilotes', l.piloteId]">{{ l.pilote }}</a></td>
+            <td>
+              <span class="numero" [style.background]="l.pilote.couleur">{{ l.pilote.numero ?? '–' }}</span>
+              <a class="lien" [routerLink]="['/pilotes', l.pilote.id]">{{ l.pilote.pseudo }}</a>
+              @if (l.commentaire) { <span class="gris" title="{{ l.commentaire }}"> ✎</span> }
+            </td>
             <td>{{ l.voiture }}</td>
-            <td>{{ l.jeu === 'ASSETTO_CORSA' ? 'AC' : 'FM' }}</td>
+            <td><span class="badge">{{ l.jeu | jeu }}</span></td>
+            <td>{{ l.meteo | meteo }}</td>
             <td class="temps">{{ l.tempsMs | temps }}</td>
-            <td class="ecart">{{ l.position === 1 ? '—' : '+' + (l.ecartMs / 1000).toFixed(3) }}</td>
+            <td class="ecart">{{ l.ecartMs | ecart }}</td>
+            <td class="masquable gris">@if (l.vitesseKmh) { {{ l.vitesseKmh | number: '1.1-1' }} km/h }</td>
+            <td class="masquable gris">{{ l.dateTour | depuis }}</td>
           </tr>
         } @empty {
-          <tr><td colspan="6">Aucun chrono avec ces filtres.</td></tr>
+          <tr><td colspan="9" class="vide">Aucun chrono avec ces filtres.</td></tr>
         }
       </tbody>
     </table>
-
-    <h3>Nouveau chrono</h3>
-    <form class="form-chrono" [formGroup]="form" (ngSubmit)="envoyer()">
-      <select formControlName="piloteId">
-        <option [ngValue]="null" disabled>Pilote</option>
-        @for (p of pilotes(); track p.id) {
-          <option [ngValue]="p.id">{{ p.pseudo }}</option>
-        }
-      </select>
-
-      <select formControlName="voitureId">
-        <option [ngValue]="null" disabled>Voiture</option>
-        @for (v of voitures(); track v.id) {
-          <option [ngValue]="v.id">{{ v.marque }} {{ v.modele }}</option>
-        }
-      </select>
-
-      <select formControlName="jeu">
-        <option value="ASSETTO_CORSA">Assetto Corsa</option>
-        <option value="FORZA_MOTORSPORT">Forza Motorsport</option>
-      </select>
-
-      <input formControlName="temps" placeholder="2:17.500" />
-
-      <button type="submit" [disabled]="form.invalid">Valider</button>
-    </form>
-
-    @if (message()) {
-      <p class="message" [class.record]="record()">{{ message() }}</p>
-    }
   `
 })
-export class LeaderboardPage implements OnInit {
-  private route = inject(ActivatedRoute);
+export class LeaderboardPage {
   private api = inject(HotlapService);
-  private fb = inject(FormBuilder);
+  private toast = inject(ToastService);
 
-  circuitId = 0;
-  lignes = signal<LeaderboardLigne[]>([]);
+  // Paramètre de route :id (grâce à withComponentInputBinding)
+  id = input.required<string>();
+
+  readonly jeux = JEUX;
+  readonly meteos = METEOS;
+
   circuit = signal<Circuit | null>(null);
-  pilotes = signal<Pilote[]>([]);
-  voitures = signal<Voiture[]>([]);
-  message = signal('');
-  record = signal(false);
+  lignes = signal<LeaderboardLigne[]>([]);
+  categories = signal<string[]>([]);
 
-  filtreJeu = signal('');
+  filtreJeu = signal<Jeu | ''>('');
   filtreCategorie = signal('');
+  filtreMeteo = signal<Meteo | ''>('');
 
-  categories = computed(() => {
-    const res: string[] = [];
-    for (const v of this.voitures()) {
-      if (v.categorie && !res.includes(v.categorie)) {
-        res.push(v.categorie);
+  private circuitId = computed(() => Number(this.id()));
+
+  constructor() {
+    // Catégories disponibles = celles des voitures du garage
+    this.api.getVoitures().subscribe(voitures => {
+      const res: string[] = [];
+      for (const v of voitures) {
+        if (v.categorie && !res.includes(v.categorie)) {
+          res.push(v.categorie);
+        }
       }
-    }
-    return res;
-  });
-
-  form = this.fb.group({
-    piloteId: [null as number | null, Validators.required],
-    voitureId: [null as number | null, Validators.required],
-    jeu: ['ASSETTO_CORSA' as Jeu, Validators.required],
-    temps: ['', [Validators.required, Validators.pattern(/^\d+:[0-5]\d\.\d{3}$/)]]
-  });
-
-  ngOnInit() {
-    this.circuitId = Number(this.route.snapshot.paramMap.get('id'));
-    this.chargerLeaderboard();
-    this.api.getCircuits().subscribe(cs => this.circuit.set(cs.find(c => c.id === this.circuitId) ?? null));
-    this.api.getPilotes().subscribe(data => this.pilotes.set(data));
-    this.api.getVoitures().subscribe(data => this.voitures.set(data));
-  }
-
-  chargerLeaderboard() {
-    this.api.getLeaderboard(this.circuitId, this.filtreJeu(), this.filtreCategorie())
-      .subscribe(data => this.lignes.set(data));
-  }
-
-  changerFiltre(type: 'jeu' | 'categorie', valeur: string) {
-    if (type === 'jeu') {
-      this.filtreJeu.set(valeur);
-    } else {
-      this.filtreCategorie.set(valeur);
-    }
-    this.chargerLeaderboard();
-  }
-
-  envoyer() {
-    const v = this.form.getRawValue();
-    const tempsMs = parseTemps(v.temps ?? '');
-    if (tempsMs === null) {
-      return;
-    }
-
-    const ancienRecord = this.lignes().length > 0 ? this.lignes()[0].tempsMs : null;
-
-    this.api.ajouterChrono({
-      piloteId: v.piloteId!,
-      circuitId: this.circuitId,
-      voitureId: v.voitureId!,
-      jeu: v.jeu!,
-      tempsMs: tempsMs
-    }).subscribe({
-      next: () => {
-        const estRecord = ancienRecord === null || tempsMs < ancienRecord;
-        this.record.set(estRecord);
-        this.message.set(estRecord ? 'NOUVEAU RECORD DU CIRCUIT !' : 'Chrono enregistré.');
-        this.form.patchValue({ temps: '' });
-        this.chargerLeaderboard();
-      },
-      error: () => {
-        this.record.set(false);
-        this.message.set("Erreur lors de l'enregistrement.");
-      }
+      this.categories.set(res);
     });
+
+    // Recharge le circuit quand l'id de la route change
+    effect(() => {
+      const id = this.circuitId();
+      this.api.getCircuits().subscribe(cs => this.circuit.set(cs.find(c => c.id === id) ?? null));
+    });
+
+    // Recharge le classement dès que l'id ou un filtre change
+    effect(() => {
+      const id = this.circuitId();
+      const jeu = this.filtreJeu();
+      const categorie = this.filtreCategorie();
+      const meteo = this.filtreMeteo();
+      this.api.getLeaderboard(id, jeu, categorie, meteo).subscribe({
+        next: data => this.lignes.set(data),
+        error: e => this.toast.erreur(e)
+      });
+    });
+  }
+
+  exporterCsv() {
+    const entete = ['Position', 'Pilote', 'Voiture', 'Jeu', 'Meteo', 'Temps', 'Ecart', 'Vitesse km/h', 'Date', 'Commentaire'];
+    const lignesCsv = [entete.join(';')];
+    for (const l of this.lignes()) {
+      lignesCsv.push([
+        l.position,
+        l.pilote.pseudo,
+        l.voiture,
+        l.jeu,
+        l.meteo,
+        formatTemps(l.tempsMs),
+        l.ecartMs === 0 ? '' : formatEcart(l.ecartMs),
+        l.vitesseKmh ?? '',
+        l.dateTour,
+        (l.commentaire ?? '').replaceAll(';', ',')
+      ].join(';'));
+    }
+
+    // Le BOM (﻿) permet à Excel de bien lire les accents
+    const blob = new Blob(['﻿' + lignesCsv.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hotlap-${(this.circuit()?.nom ?? 'circuit').toLowerCase().replaceAll(' ', '-')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.toast.afficher('Classement exporté', 'succes');
   }
 }

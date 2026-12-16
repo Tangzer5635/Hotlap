@@ -1,12 +1,12 @@
-// FichePiloteDto.java
 package com.tangzer.hotlap.dto;
 
 import java.util.List;
 
 public record FichePiloteDto(
-        Long id,
-        String pseudo,
+        PiloteDto pilote,
         long nbTours,
         int nbVictoires,
+        int nbPodiums,
+        int points,
         List<RecordPiloteDto> records
 ) {}

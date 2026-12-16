@@ -8,6 +8,7 @@ import lombok.Setter;
 @Entity
 @Getter @Setter @NoArgsConstructor
 public class Voiture {
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 

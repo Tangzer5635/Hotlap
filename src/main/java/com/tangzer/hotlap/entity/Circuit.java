@@ -8,6 +8,7 @@ import lombok.Setter;
 @Entity
 @Getter @Setter @NoArgsConstructor
 public class Circuit {
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -15,5 +16,6 @@ public class Circuit {
     private String nom;
 
     private String pays;
+
     private Double longueurKm;
 }

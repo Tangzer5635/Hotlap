@@ -1,16 +1,15 @@
 package com.tangzer.hotlap.controller;
 
+import com.tangzer.hotlap.dto.ComparaisonDto;
 import com.tangzer.hotlap.dto.FichePiloteDto;
 import com.tangzer.hotlap.dto.TourDto;
 import com.tangzer.hotlap.service.PiloteService;
 import org.springframework.web.bind.annotation.*;
-import com.tangzer.hotlap.dto.ComparaisonDto;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/pilotes")
-@CrossOrigin(origins = "http://localhost:4200")
 public class PiloteController {
 
     private final PiloteService service;

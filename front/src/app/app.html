@@ -1,11 +1,23 @@
-<header>
+<header class="entete">
   <a routerLink="/" class="logo">HOT<span>LAP</span></a>
+
   <nav>
-    <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Circuits</a>
-    <a routerLink="/garage" routerLinkActive="actif">Garage</a>
+    <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
+    <a routerLink="/circuits" routerLinkActive="actif">Circuits</a>
+    <a routerLink="/championnat" routerLinkActive="actif">Championnat</a>
     <a routerLink="/duel" routerLinkActive="actif">Duel</a>
+    <a routerLink="/garage" routerLinkActive="actif">Garage</a>
   </nav>
+
+  <a routerLink="/chrono/nouveau" class="btn btn-jaune">+ Chrono</a>
 </header>
+
 <main>
   <router-outlet />
 </main>
+
+<div class="toasts">
+  @for (t of toast.toasts(); track t.id) {
+    <div class="toast" [class]="'toast ' + t.type" (click)="toast.fermer(t.id)">{{ t.message }}</div>
+  }
+</div>
